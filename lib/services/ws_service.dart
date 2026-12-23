@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models.dart';
+import 'api_service.dart';
 
-/// Connects to ws://<host>/ws/notifications/ and automatically reconnects if dropped.
+/// Connects to wss://posture-monitor.duckdns.org/ws/notifications/ and reconnects if dropped.
 class WsService {
-  final String host;
   final void Function(bool connected) onConnectionChanged;
   final void Function(PostureStatus status) onStatus;
   final void Function(LiveAlert alert) onAlert;
@@ -19,7 +19,6 @@ class WsService {
   bool _disposed = false;
 
   WsService({
-    required this.host,
     required this.onConnectionChanged,
     required this.onStatus,
     required this.onAlert,
@@ -28,21 +27,14 @@ class WsService {
     required this.onSnapshot,
   });
 
-  String get _wsUrl {
-    final clean = host
-        .trim()
-        .replaceFirst(RegExp(r'^https?://'), '')
-        .replaceFirst(RegExp(r'^wss?://'), '')
-        .replaceAll(RegExp(r'/$'), '');
-    return 'ws://$clean/ws/notifications/';
-  }
+  Uri get _wsUri => Uri.parse('wss://${ApiService.baseHost}/ws/notifications/');
 
   void connect() {
     if (_disposed) return;
     _cleanupChannel();
 
     try {
-      _channel = WebSocketChannel.connect(Uri.parse(_wsUrl));
+      _channel = WebSocketChannel.connect(_wsUri);
       onConnectionChanged(true);
 
       _sub = _channel!.stream.listen(
@@ -50,8 +42,6 @@ class WsService {
           final map = jsonDecode(rawMessage as String) as Map<String, dynamic>;
           final type = map['type'] as String?;
 
-          // Note: "snapshot" broadcasts are flat JSON objects (no nested "data" key),
-          // whereas "status", "alert", "device", and "command_result" wrap fields in "data".
           if (type == 'snapshot') {
             onSnapshot(PostureSnapshot.fromJson(map));
             return;

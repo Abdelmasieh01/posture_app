@@ -5,9 +5,7 @@ import '../services/api_service.dart';
 /// Displays filterable alert history from GET /api/events/ paired with JPEG snapshots
 /// from GET /api/snapshots/ matched by `event_id`.
 class EventsScreen extends StatefulWidget {
-  final String host;
-
-  const EventsScreen({super.key, required this.host});
+  const EventsScreen({super.key});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -26,21 +24,13 @@ class _EventsScreenState extends State<EventsScreen> {
     _loadData();
   }
 
-  @override
-  void didUpdateWidget(covariant EventsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.host != widget.host) {
-      _loadData();
-    }
-  }
-
   Future<void> _loadData() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final api = ApiService(widget.host);
+      final api = ApiService();
       // Fetch events and snapshots in parallel
       final results = await Future.wait([
         api.fetchEvents(kind: _selectedKind),

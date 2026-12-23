@@ -9,13 +9,11 @@ import '../services/ws_service.dart';
 /// Displays real-time posture status, alert banners (with snapshot preview),
 /// start/end audio + vibration feedback, Pi connection state, and calibration controls.
 class LiveScreen extends StatefulWidget {
-  final String host;
   final bool soundEnabled;
   final bool vibrateEnabled;
 
   const LiveScreen({
     super.key,
-    required this.host,
     required this.soundEnabled,
     required this.vibrateEnabled,
   });
@@ -42,19 +40,8 @@ class _LiveScreenState extends State<LiveScreen> {
     _startWebSocket();
   }
 
-  @override
-  void didUpdateWidget(covariant LiveScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Reconnect automatically if the user changed the backend IP in Settings.
-    if (oldWidget.host != widget.host) {
-      _ws?.dispose();
-      _startWebSocket();
-    }
-  }
-
   void _startWebSocket() {
     _ws = WsService(
-      host: widget.host,
       onConnectionChanged: (isConnected) {
         if (mounted) setState(() => _connected = isConnected);
       },
@@ -88,16 +75,7 @@ class _LiveScreenState extends State<LiveScreen> {
       },
       onSnapshot: (snap) {
         if (!mounted) return;
-        final resolvedUrl = ApiService(widget.host).resolveMediaUrl(snap.imageUrl);
-        setState(() {
-          _latestAlertSnapshot = PostureSnapshot(
-            id: snap.id,
-            eventId: snap.eventId,
-            ts: snap.ts,
-            label: snap.label,
-            imageUrl: resolvedUrl,
-          );
-        });
+        setState(() => _latestAlertSnapshot = snap);
       },
       onDeviceChanged: (piOnline) {
         if (mounted) setState(() => _piConnected = piOnline);
@@ -132,7 +110,7 @@ class _LiveScreenState extends State<LiveScreen> {
   Future<void> _sendCalibration(String command) async {
     setState(() => _sendingCommand = true);
     try {
-      await ApiService(widget.host).sendCommand(command);
+      await ApiService().sendCommand(command);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -184,7 +162,7 @@ class _LiveScreenState extends State<LiveScreen> {
               children: [
                 Icon(Icons.circle, size: 12, color: _connected ? Colors.green : Colors.red),
                 const SizedBox(width: 6),
-                Text(_connected ? 'Server (${widget.host})' : 'Reconnecting...'),
+                Text(_connected ? 'Server Connected' : 'Reconnecting...'),
               ],
             ),
             Row(

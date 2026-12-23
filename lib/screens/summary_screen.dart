@@ -5,9 +5,7 @@ import '../services/api_service.dart';
 
 /// Displays hourly (24h) or daily (7d) posture percentage bar charts from GET /api/summary/.
 class SummaryScreen extends StatefulWidget {
-  final String host;
-
-  const SummaryScreen({super.key, required this.host});
+  const SummaryScreen({super.key});
 
   @override
   State<SummaryScreen> createState() => _SummaryScreenState();
@@ -25,21 +23,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
     _loadData();
   }
 
-  @override
-  void didUpdateWidget(covariant SummaryScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.host != widget.host) {
-      _loadData();
-    }
-  }
-
   Future<void> _loadData() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final data = await ApiService(widget.host).fetchSummary(granularity: _granularity);
+      final data = await ApiService().fetchSummary(granularity: _granularity);
       if (!mounted) return;
       setState(() {
         _buckets = data;
